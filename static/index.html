@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/static/arm.svg"><title>Episode Lab · Robot Episode Quality Explorer</title><link rel="stylesheet" href="/static/style.css"><script defer src="/static/app.js"></script></head>
+<body>
+<header><a class="brand" href="/" target="_blank" rel="noopener" aria-label="Episode Lab home (new tab)"><img width="34" height="34" alt="" src="/static/arm.svg">Episode Lab</a><span class="subtitle">Robot Episode Quality Explorer</span>
+<div class="push online">Local workspace</div><button id="import" data-i="upload">Import</button><button class="primary" id="export" data-i="download">Export</button></header>
+<main>
+<aside><div class="row"><h2>Episodes</h2><span id="count" class="badge"></span></div>
+<label class="search"><i data-i="search"></i><input id="search" placeholder="Search episodes…" aria-label="Search episodes"></label>
+<div class="row filters"><select id="filter" aria-label="Filter episodes"><option>All episodes</option><option>Batch</option><option>S3</option><option>Unavailable</option><option>Invalid</option><option>Pending</option><option>Possible blur</option><option>Video timestamp</option><option>Time gap</option><option>Duration</option><option>With findings</option><option>No findings</option><option>LeRobot</option><option>Synthetic</option><option>Local CSV</option><option>Keep</option><option>Exclude</option><option>Review</option></select>
+<button id="sort" title="Sort by finding count" aria-label="Sort by finding count" data-i="sort"></button></div>
+<nav id="episodes"></nav><div class="row" id="pages"></div></aside>
+<article>
+<div id="progress" hidden><div class="row"><strong id="runTitle"></strong><small id="runStats"></small><button class="push" id="cancel">Stop</button><button id="results">Batch results ↗</button></div><progress id="meter"></progress></div>
+<div id="workspace" hidden>
+<div class="row heading"><div><div class="row"><h1 id="title"></h1><span id="origin" class="badge"></span></div><div id="meta"></div></div>
+<button class="push" id="compare" data-i="compare">Compare</button>
+<button id="settings" data-i="settings">Checks</button></div>
+<div class="layout"><section>
+<div class="card player">
+<div id="cameras"></div>
+<div class="controls"><div class="row">
+<button id="play" class="primary" aria-label="Play"></button><button id="back" title="Previous frame" data-i="back"></button><button id="next" title="Next frame" data-i="next"></button><span id="time"></span>
+<span class="push" id="frame"></span><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+<div class="track"><div id="markers"></div><input type="range" min="0" id="seek" aria-label="Seek frame"></div></div></div>
+<div class="card signals"><div class="row"><h2 data-i="wave">Signals</h2><select class="push" id="channel" aria-label="Signal channel"></select></div>
+<div class="legend" id="legend"></div><canvas id="plot" aria-label="Signals by frame. Click to seek."></canvas><div class="foot">Frame index <span>Native units</span></div></div>
+</section>
+<section><div class="card inspector"><div class="tabs"><button id="findings" class="active">Findings <b id="total"></b></button><button id="details">Metadata</button><button id="eval">Evaluation</button></div><div id="panel"></div></div>
+<div class="card review"><div class="row"><h2 data-i="note">Curation</h2><small class="push" id="saved">Local only</small></div>
+<div class="row" id="status"><button>Keep</button><button>Review</button><button>Exclude</button></div>
+<textarea id="notes" placeholder="Add a note about this episode…" aria-label="Episode notes"></textarea></div></section></div>
+</div></article></main>
+<dialog id="modal"><div class="row"><h2 id="dialogTitle"></h2><button id="close" class="push" aria-label="Close">×</button></div><div id="content"></div></dialog>
+<div id="error" role="alert" hidden></div>
+</body></html>

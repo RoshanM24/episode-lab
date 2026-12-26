@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Review recorded robot episodes, inspect camera footage alongside action logs, and run configurable data quality checks locally.">
+<title>Episode Lab · Robotics data review</title>
+<link rel="icon" href="/static/arm.svg">
+<link rel="stylesheet" href="/static/home.css">
+<script src="/static/home.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap">
+<a class="brand" href="/" aria-label="Episode Lab home"><img src="/static/arm.svg" width="36" height="36" alt="">Episode Lab</a>
+<nav aria-label="Main"><a href="#workflow">Workflow</a><a href="#checks">Quality checks</a></nav>
+<a href="/workspace" class="outline">Open workspace <span aria-hidden="true">↗</span></a>
+</header>
+<main id="main">
+<section class="hero wrap" aria-labelledby="intro">
+<div class="copy">
+<div class="eyebrow"><i></i> Robotics data review</div>
+<h1 id="intro">Find the frames<br>that need a<br><em>closer look.</em></h1>
+<p>Scan batches of robot episodes for data issues. Inspect flagged moments across camera views, actions and sensor readings.</p>
+<a class="action" href="/workspace">Analyze your data <span aria-hidden="true">→</span></a>
+</div>
+<figure aria-label="Robot arm demonstration">
+<div class="monitor">
+<div class="image">
+<video id="clip" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none" hidden></video>
+<div class="hud" hidden><span>SIDE CAMERA</span><span id="clock">SO101</span></div>
+<div class="caption" hidden>SO101 &nbsp;·&nbsp; Pick and place</div>
+<button type="button" id="motion" hidden aria-label="Play demonstration"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg></button>
+</div>
+<div class="trace" id="trace" hidden>
+<div><span>Shoulder lift</span> <output id="value" aria-live="off"></output></div>
+<svg viewBox="0 0 530 53" preserveAspectRatio="none" aria-hidden="true">
+<path d="M0 9H530M0 26H530M0 43H530" stroke="#ffffff19" stroke-dasharray="3 5"/>
+<polyline id="signal" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+<g id="cursor"><path d="M0 0V53" stroke="currentColor" opacity=".65"/><circle id="point" r="4" fill="currentColor"/></g>
+</svg>
+</div>
+</div>
+<figcaption><span id="record">Robot arm illustration</span><a id="credit" hidden href="/sample/NOTICE.md">LeRobot · Apache 2.0 ↗</a></figcaption>
+</figure>
+</section>
+<section class="paper" id="workflow" aria-labelledby="flow-title">
+<div class="wrap">
+<div class="eyebrow"><i></i> Workflow</div>
+<h2 id="flow-title">From a full batch to one frame.</h2>
+<div class="features">
+<article>
+<svg class="art" viewBox="0 0 320 155" aria-hidden="true">
+<g stroke-linejoin="round" stroke="currentColor" stroke-width="1.6">
+<path d="M68 92l93-45 93 45-93 46Z" fill="#bcc5bd"/>
+<path d="M68 75l93-45 93 45-93 46Z" fill="white"/>
+<path d="M68 58l93-45 93 45-93 46Z" fill="#cff779"/>
+<path d="M114 60l43-21 37 18-43 21Z M181 47l4-12 25 12-16 3" fill="currentColor"/>
+<path fill="none" d="M48 60v45l99 47M274 92V47l-68-34" stroke-dasharray="3 5"/>
+</g></svg>
+<h3>Bring the views together</h3>
+<p>Pair each CSV with its named camera recordings. Choose a folder on your computer or a prefix in an optional read-only S3 connection.</p>
+</article>
+<article>
+<svg class="art" viewBox="0 0 320 155" aria-hidden="true">
+<g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M25 41H295M25 78H295M25 115H295M73 16V139M160 16V139M247 16V139" opacity=".25" stroke-dasharray="3 5"/>
+<path fill="#cff779" stroke="none" d="M182 15h42v124h-42z"/>
+<path d="M25 107H63Q79 107 91 75T117 43T148 78T177 105H188L203 27L218 104Q241 109 251 78T295 64" stroke-width="2.6"/>
+<path d="M25 121H68Q89 121 102 88T130 58T159 94T197 119H229Q253 119 267 92T295 80" stroke-width="1.5" opacity=".5"/>
+<circle cx="203" cy="27" r="6" fill="#fff" stroke-width="2"/>
+</g></svg>
+<h3>Surface unusual episodes</h3>
+<p>Set thresholds once and run checks across the batch. Filter by finding, then see which camera, timestamp or signal triggered it.</p>
+</article>
+<article>
+<svg class="art" viewBox="0 0 320 155" aria-hidden="true">
+<g stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round">
+<path d="M50 49V24h26M244 24h26v25M50 106v24h26M244 130h26v-24"/>
+<path d="M99 121h52l-6-17h-40Z M113 100l-14-44 20-5 14 46Z M119 41l71 8-3 17-71-6Z" fill="white"/>
+<circle cx="123" cy="96" r="15" fill="#cff779"/><circle cx="123" cy="96" r="6"/>
+<circle cx="110" cy="50" r="17" fill="#cff779"/><circle cx="110" cy="50" r="7"/>
+<path d="M180 50h23v19h-23Z M185 69l-9 13 8 9m14-22 9 13-8 9" fill="white" stroke-width="3"/>
+<path d="M180 101h23v20h-23Z" fill="#cff779"/><path d="M82 121h151"/>
+</g></svg>
+<h3>Decide what to keep</h3>
+<p>Compare episodes, record a local review decision and export the evidence. Check supplied action predictions against the log with MAE and RMSE.</p>
+</article>
+</div>
+</div>
+</section>
+<section id="checks" class="wrap checks" aria-labelledby="check-title">
+<div><div class="eyebrow"><i></i> Quality checks</div>
+<h2 id="check-title">What gets <br>flagged?</h2>
+<p>Each finding is a reason to review the recording. A flag alone can’t establish a physical fault or task success.</p>
+</div>
+<div class="questions">
+<details open><summary>Timing gaps and duration</summary><p>Check for duplicate, reversed or irregular CSV timestamps. Set an inclusive duration range. Inspect video presentation times separately for possible gaps in the recording.</p></details>
+<details><summary>Missing values and signal jumps</summary><p>Find empty or non-finite cells and abrupt changes between adjacent action or state samples. Fast, intentional motion can also exceed a threshold.</p></details>
+<details><summary>Camera sharpness</summary><p>Sample up to five frames per camera and measure edge detail. Low texture or lighting can resemble blur. Missing measurements appear as unavailable.</p></details>
+<details><summary>Prediction error</summary><p>Supply aligned predictions to measure mean absolute error and root mean squared error per action channel. Episode Lab runs no models and makes no success prediction.</p></details>
+</div>
+</section>
+<section class="end wrap">
+<h2>Review your next recording.</h2>
+<a class="action" href="/workspace">Analyze your data <span aria-hidden="true">→</span></a>
+</section>
+</main>
+<footer class="wrap"><a class="brand" href="/"><img src="/static/arm.svg" width="28" height="28" alt="">Episode Lab</a><span>Local analysis · No robot connection required</span><a href="#main">Back to top ↑</a></footer>
+</body></html>
