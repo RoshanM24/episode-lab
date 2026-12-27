@@ -1,0 +1,9 @@
+episode,csv,camera,video
+SO101-000,0.csv,top,0-up.mp4
+SO101-000,0.csv,side,0-side.mp4
+SO101-001,1.csv,top,1-up.mp4
+SO101-001,1.csv,side,1-side.mp4
+SO101-002,2.csv,top,2-up.mp4
+SO101-002,2.csv,side,2-side.mp4
+SO101-003,3.csv,top,3-up.mp4
+SO101-003,3.csv,side,3-side.mp4

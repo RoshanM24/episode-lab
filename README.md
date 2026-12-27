@@ -1,6 +1,14 @@
 # Episode Lab — Robot Episode Quality Explorer
 
-Review recorded manipulation episodes before training or evaluation. Runs offline on Python 3.9+ standard library and a modern browser with H.264 support. No packages, model, ROS, robot or camera needed.
+Episode Lab helps robotics teams decide which recordings to keep. Import CSV logs with named camera videos, scan for timing gaps, missing signals, abrupt signal changes and possible blur, then jump to the flagged frames. Compare predicted actions with recorded commands, save review decisions and export reports or copy selected recordings locally.
+
+[![LeRobot SO101 pick-and-place, side camera at frame 101](static/robot-poster.jpg)](sample/0-side.mp4)
+
+*Episode 000, frame 101. LeRobot, Apache-2.0.* [Side video](sample/0-side.mp4) · [Top video](sample/0-up.mp4) · [Matching CSV](sample/0.csv) · [Attribution](sample/NOTICE.md)
+
+## Run locally
+
+Download the project ZIP and extract it, or use a checkout. From the folder containing `explorer.py`, use Python 3.9+ and a modern browser with H.264 playback. The local server uses the Python standard library. Optional video timing needs `ffprobe`, and blur also needs `ffmpeg` on PATH.
 
 ```sh
 python3 explorer.py serve
@@ -8,21 +16,33 @@ python3 explorer.py serve
 
 Open [Episode Lab](http://127.0.0.1:8765/) and select **Analyze your data**, or go directly to the [workspace](http://127.0.0.1:8765/workspace). The muted LeRobot demonstration has a play/pause control. Reduced motion starts with a still. If playback is unavailable the page uses the still or a robot illustration. The demonstration never uses your imports. Stop with Ctrl+C. Use --port 9000 for another port.
 
-## Start offline
+## Try real robot data
 
-The distribution includes one [LeRobot side-camera clip and poster](sample/NOTICE.md). The four synthetic workspace cases run without any recordings. Open **Timing errors**, inspect a finding, then compare it with **Clean reference**. For a standalone CSV, use **Import → Example CSV**. The example is synthetic and unrelated to the home video.
+Every checkout of this revision includes [four complete LeRobot pick-and-place episodes](sample/), with 982 signal rows and eight short 640 × 480 H.264 clips at 30 FPS. The [manifest](sample/manifest.csv) pairs each CSV with its top and side recordings. The default workspace opens these examples directly. You can also use the same files to try the importer.
 
-This development folder also has an optional local four-episode LeRobot collection. Commands using `sample` as a batch require that collection including its manifest. For a fresh checkout, substitute your own [batch folder](BATCH.md) in local and fixture commands. The home page only shows the shoulder signal when the matching local log is present.
+1. With the default launch, select **Episode 000**. Click the second **Signal jump** to seek both cameras to frame 100. The shoulder lift command changes by about 7.24 units, above the default 6. Inspect the footage before deciding whether to keep it.
+2. To try folder import, choose **Import → Choose batch folder** and select the extracted `sample` folder. Select only that folder. For a single recording, use **Import → Single episode** with `0.csv`, `0-up.mp4` and `0-side.mp4`. Use files with the same episode number.
+3. In **Batch results → Configure checks**, enable duration, frame-drop evidence and camera blur. With default thresholds the four episodes produced 2, 9, 7 and 30 signal changes. If a decoder is missing, the affected checks show unavailable.
+4. Click **Compare** to review signal traces, then **Keep**, **Review** or **Exclude** to record a local decision. **Export** produces text or JSON for one episode. Notes are opt-in. **Batch results → Export summary** includes decisions and pooled prediction errors.
 
-## Import sources
+![Shoulder lift command from all 303 logged frames, highlighting the 7.24-unit increase at frame 100](sample/shoulder.svg)
 
-Choose a local folder on the recording computer or use the [optional read-only S3 workflow](S3.md) from a researcher’s computer. Local mode remains the default. Try the same S3 interface offline with a local batch and no AWS dependencies.
+*Logged action from [Episode 000](sample/0.csv), plotted in native units. The marker identifies a review cue.*
+
+The four built-in synthetic cases exercise signals without cameras. Try **Timing errors** and compare it with **Clean reference**.
+
+## Try a synthetic batch
+
+Choose **Import → Choose batch folder** and select [demo](demo/). The CC0 1.0 synthetic reference is clear. Review has four findings at default thresholds. Select a finding to inspect it, mark an episode **Keep**, then use **Batch results → Export summary**. JSON includes review decisions and pooled prediction metrics. Episode reports include per-frame evidence. Inspect exports for private names and paths before sharing.
+
+In desktop Chromium browsers supporting the directory picker, **Copy kept data** streams original CSVs and recordings from the latest browser import into an empty destination with a new manifest and numbered IDs. Choose a separate folder outside the input. Only explicitly kept, analyzed entries are copied. The copy contains original bytes including embedded metadata. Discard partial copies after an interruption. Preserve source attribution separately. Browser decisions use CSV, title and recording metadata. Recheck footage after replacement, especially when size and modification time are preserved. Older browser notes use previous keys and require manual review in the earlier version.
 
 ```sh
-python3 explorer.py serve --s3-fixture sample --port 8780 --video --blur --duration
+python3 explorer.py check --batch demo --format json
+python3 -m unittest
 ```
 
-Open [the offline fixture portal](http://127.0.0.1:8780/workspace), then select **Import → S3 · Offline fixture → Preview prefix → Import and run checks**.
+The local launch uses no AWS connection. Use the portal on a trusted single-user machine. Any process on that machine can access the running service. Stop it after review.
 
 ## Batch review
 
@@ -33,13 +53,14 @@ python3 explorer.py serve --batch sample --video --blur --duration --port 9000
 python3 explorer.py check --batch sample --video --blur --duration --format json > review.json
 ```
 
-## A first review with the optional four-episode sample
+## What was tested
 
-1. Open Episode 000. Click the second finding to seek both videos and the shoulder lift plot to frame 100. The command changed by about 7.24 native units. Inspect recorded motion before deciding how to curate it.
-2. Compare Episode 003. Its 30 flags under the defaults warrant inspection. The table shows the fraction of distinct frames flagged, since several signals may change together. Plots use relative frame position and do not align task phases. Compare only compatible units and tasks.
-3. Try Checks with a maximum step of 8. Episode 000 now has no flags. Restore defaults to continue. Settings affect the entire session. The public videos stay at 30 FPS even if you test a different expected rate.
-4. Filter to Synthetic. Timing errors injects duplicate, reversed, irregular and gapped timestamps. Signal spikes adds a one-frame jump. Missing values inserts NaN and an empty cell. Clean reference is the control. These generated episodes have no cameras. Evaluation shows errors for a deliberately phase-shifted sinusoid.
-5. Select Keep, Review or Exclude and enter a note. Select the same status again to clear it. Curation never deletes or edits the source. Episode exports offer opt-in notes. Batch summaries omit notes and include decisions. The episode list supports filtering, searching signals and notes, and sorting by total findings.
+| Input | Result |
+|---|---|
+| Four original LeRobot episodes | 982 rows, 1,956 camera intervals and 40 sharpness samples. All eight recordings decoded. |
+| 50 test windows | The full cached side video was split into 238–239 frame segments across original episode boundaries. Synthetic logs produced 40 flagged windows and 10 clear controls. Ten duplicate-time cases also had unavailable duration. |
+
+The upstream dataset contains 50 episodes. Only four complete logs were cached. The [window test](verify_local.py) checks processing and injected signals. It cannot validate the other 46 original episodes. It requires the full local side shard described in the [notice](sample/NOTICE.md), which is outside the distribution. With that shard available, run `python3 verify_local.py /path/to/side.mp4 ../windows` followed by `python3 explorer.py check --batch ../windows --duration --video --blur`. Use a new output folder and keep the source license and notice with derived recordings.
 
 ## Local collection and CLI
 
@@ -84,7 +105,7 @@ baseline.py predicts the previous logged action. Its first row has no history, s
 
 ### Privacy and provenance
 
-The server listens on IPv4 loopback only. Browser imports send CSV to that local Python process for analysis. Video imports use browser blob URLs for playback. Enabled video checks send selected media to temporary files on the same loopback server. Refreshing drops browser imports and rule changes. Local storage keeps notes by CSV content hash for the same browser and origin, with the episode title also included for batches. Browser data clearing removes them. The service has no authentication, so use on a trusted machine. Optional real S3 mode sends listing and read requests through the server’s existing AWS environment. There is no S3 write-back, telemetry, model download or robot control. External source links are optional.
+The server listens on IPv4 loopback only. Browser imports send CSV to that local Python process for analysis. Video imports use browser blob URLs for playback. Enabled video checks send selected media to temporary files on the same loopback server. Refreshing drops browser imports and rule changes. Review notes persist in local storage for the same browser and origin. Browser data clearing removes them. The service has no authentication, so use on a trusted machine. Optional real S3 mode sends listing and read requests through the server’s existing AWS environment. There is no S3 write-back, telemetry, model download or robot control. External source links are optional.
 
 See [research](RESEARCH.md), [sample attribution and regeneration](sample/NOTICE.md) and the [dataset license](sample/LICENSE). Local FFmpeg tools are needed for optional camera analysis and clip regeneration.
 
@@ -92,6 +113,6 @@ See [research](RESEARCH.md), [sample attribution and regeneration](sample/NOTICE
 
 Keep recordings, credentials and exports outside the source tree. Inspect report text before sharing. Common credential patterns are masked, but identifiers, free text and paths can still be sensitive. Never enter credentials in notes or the portal.
 
-The only intended LeRobot files are `sample/0-side.mp4`, `static/robot-poster.jpg`, `sample/NOTICE.md` and `sample/LICENSE`. Run `python3 -m unittest` to verify the media hashes and embedded notices. Tests requiring the optional full collection skip when it is absent. The dataset license covers the media. Decide on an application license separately.
+The [sample inventory](sample/NOTICE.md) covers the included LeRobot files. Run `python3 -m unittest` to check the sample and reports. The dataset license covers the media. Decide on an application license separately.
 
 In a Git checkout review `git status --short --untracked-files=all`, `git ls-files`, `git log --all --name-only --format=` and `git remote` locally. Inspect staged contents and scan history for secrets before publishing. Ignore rules cannot remove tracked files or past commits. Never upload a raw directory archive containing ignored files.

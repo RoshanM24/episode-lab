@@ -102,11 +102,15 @@ tmp/
 *.png
 *.txt
 
-# Only the reviewed home video, still and attribution are redistribution candidates.
+# Only the reviewed LeRobot episodes, manifest, poster and attribution.
 /sample/*
 !/sample/LICENSE
 !/sample/NOTICE.md
-!/sample/0-side.mp4
+!/sample/[0-3]-side.mp4
+!/sample/[0-3]-up.mp4
+!/sample/[0-3].csv
+!/sample/manifest.csv
+!/sample/shoulder.svg
 !/static/robot-poster.jpg
 
 # Extra local settings and scratch material.
@@ -150,3 +154,7 @@ tmp/
 notes/
 personal/
 recordings-*/
+
+!/demo/manifest.csv
+!/demo/reference.csv
+!/demo/review.csv

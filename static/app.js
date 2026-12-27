@@ -99,6 +99,7 @@ function list(background=false){
 }
 $('filter').onchange=$('search').oninput=()=>{page=0;list()}
 $('sort').onclick=()=>{$('sort').classList.toggle('active',sorted=!sorted);page=0;list()}
+const durationLabel=e=>finite(e.duration_s)?e.duration_s.toFixed(2):'—'
 const fps=e=>e.recorded_fps||e.rules.fps
 const channels=e=>[...new Set(Object.keys(e.data).filter(k=>k!=='timestamp').map(k=>k.slice(k.indexOf('.')+1)))]
 async function payload(e){
@@ -136,7 +137,7 @@ function select(e,start=0){
  $('title').textContent=e.title
  $('cameras').classList.toggle('multi',e.cameras.length>2)
  $('origin').textContent=e.origin
- $('meta').textContent=[e.task||(e.origin==='Synthetic'?'Generated signals':'Recorded signals'),e.frames+' frames',fps(e)+' FPS',(e.frames/fps(e)).toFixed(2)+' s'].join('   ·   ')
+ $('meta').textContent=[e.task||(e.origin==='Synthetic'?'Generated signals':'Recorded signals'),e.frames+' frames',fps(e)+' FPS',durationLabel(e)+' s logged'].join('   ·   ')
  $('notes').value=note(e).notes||''
  $('saved').textContent='Local only'
  updateStatus()
@@ -170,7 +171,7 @@ function seek(i,manual=true){
  for(const v of videos())if(v.readyState&&(manual||Math.abs(v.currentTime-t)>.075))v.currentTime=t
  $('seek').value=frame
  $('seek').style.setProperty('--progress',100*frame/Math.max(1,current.frames-1)+'%')
- $('time').textContent=t.toFixed(2)+' / '+(current.frames/fps(current)).toFixed(2)+' s'
+ $('time').textContent=t.toFixed(2)+' / '+(current.frames/fps(current)).toFixed(2)+' s playback'
  $('frame').textContent='Frame '+frame+' / '+(current.frames-1)
  render()
 }
@@ -437,9 +438,9 @@ function importDialog(){
  <p>Optional recordings · filenames become camera names.</p>
  <input id="media" type="file" accept="video/*" multiple aria-label="Camera recordings">
  <button id="load" class="primary">Import episode</button></details>
- <details id="remote"><summary>${s3Mode==='fixture'?'S3 · Offline fixture':'Amazon S3 · Read only'}</summary>${s3Controls()}</details>
+ ${s3Mode?`<details id="remote"><summary>${s3Mode==='fixture'?'S3 · Offline fixture':'Amazon S3 · Read only'}</summary>${s3Controls()}</details>`:''}
  <p>Checks run locally. Notes stay in this browser.</p>`)
- bindS3()
+ if(s3Mode)bindS3()
  $('folderBtn').onclick=()=>$('folder').click()
  $('folder').onchange=async()=>{
  const files=new Map()
@@ -494,7 +495,10 @@ async function evaluate(e){
  }
  const r=await post({...p,rules,summary:!!e.lazy})
  if(e.lazy){
- r.reviewKey=e.origin==='Local CSV'?r.id:r.id+'-'+e.title
+ const media=(e.videos||[]).map(v=>[v.name,v.file.name,v.file.size,v.file.lastModified])
+ const identity=JSON.stringify([r.id,e.origin,e.title,media])
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity))
+ r.reviewKey=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
  r.id=r.reviewKey
  }
  return r
@@ -554,20 +558,61 @@ async function scan(targets){
  if(!current&&items.some(ready))await openEpisode(items.find(ready))
  if((!current||session.every(e=>e.status==='invalid'))&&!$('modal').open)results()
 }
+async function copyKept(){
+ const kept=session.filter(e=>e.file&&ready(e)&&note(e).status==='Keep')
+ if(!kept.length)return error('Mark imported episodes Keep before copying.')
+ const button=$('copyKeep')
+ button.disabled=true
+ let copied=0
+ try{
+ const folder=await window.showDirectoryPicker({mode:'readwrite'})
+ for await(const entry of folder.keys())throw Error('Choose an empty destination outside your input folder.')
+ if(!confirm('Copy '+kept.length+' kept episodes with original CSVs and videos into '+folder.name+'? Files may contain private data.'))return
+ const rows=['episode,csv,camera,video']
+ async function write(dir,name,file){
+ const handle=await dir.getFileHandle(name,{create:true})
+ await file.stream().pipeTo(await handle.createWritable())
+ }
+ const quote=value=>'"'+value.replaceAll('"','""')+'"'
+ for(const e of kept){
+ const id='episode-'+String(copied+1).padStart(4,'0')
+ const dir=await folder.getDirectoryHandle(id,{create:true})
+ await write(dir,'signals.csv',e.file)
+ const prefix=id+','+id+'/signals.csv,'
+ if(!e.videos.length)rows.push(prefix+',')
+ for(const [i,v] of e.videos.entries()){
+ const suffix=v.file.name.match(/\.[a-z0-9]+$/i)?.[0]
+ if(!suffix)throw Error('Missing recording extension')
+ const name='view-'+i+suffix
+ await write(dir,name,v.file)
+ rows.push(prefix+quote(/^[=+@-]/.test(v.name)?'camera_'+v.name:v.name)+','+id+'/'+name)
+ }
+ copied++
+ button.textContent='Copied '+copied+' / '+kept.length
+ }
+ await write(folder,'manifest.csv',new Blob([rows.join('\r\n')+'\r\n']))
+ button.textContent='Copied '+copied+' episodes'
+ }catch(err){
+ button.textContent='Copy kept data'
+ if(err.name!=='AbortError')error('Copy interrupted. Check partial files and retry in an empty folder. '+err.message)
+ }finally{button.disabled=false}
+}
 function results(){
  resultPage=0
  if(!session.length)return importDialog()
  modal('Batch results',`<div class="row" id="summary"></div><div class="row"><input style="flex:1" id="query" type="search" placeholder="Episode, camera or finding…" aria-label="Search batch">
  <select id="scope" aria-label="Batch filter"><option>All episodes</option><option>With findings</option><option>Unavailable</option><option>Invalid</option><option>Possible blur</option><option>Video timestamp</option><option>Time gap</option><option>Duration</option><option>No findings</option><option>Stopped</option></select></div>
- <div id="rows"></div><div class="row"><button id="summaryExport">Export summary</button><button id="rp" aria-label="Previous results">‹</button><small id="rn"></small><button id="rf" aria-label="More results">›</button><button id="rerun" class="primary push">Configure checks</button></div>`)
+ <div id="rows"></div><div class="row"><button id="summaryExport">Export summary</button><button id="copyKeep">Copy kept data</button><button id="rp" aria-label="Previous results">‹</button><small id="rn"></small><button id="rf" aria-label="More results">›</button><button id="rerun" class="primary push">Configure checks</button></div>`)
  $('modal').classList.add('wide')
  $('query').oninput=$('scope').onchange=()=>{resultPage=0;resultRows()}
  $('rp').onclick=()=>{resultPage--;resultRows();$('rows').scrollTop=0}
  $('rf').onclick=()=>{resultPage++;resultRows();$('rows').scrollTop=0}
  $('rerun').onclick=()=>configure(session)
+ $('copyKeep').hidden=!window.showDirectoryPicker||!session.some(e=>e.file)
+ $('copyKeep').onclick=copyKept
  $('summaryExport').onclick=async()=>{
  const episodes=session.map(e=>({title:e.title,status:e.status,error:e.error,frames:e.frames,
- duration_s:e.duration_s,cameras:e.names,origin:e.origin,findings:count(e),kinds:kinds(e),
+ duration_s:e.duration_s,pooled:e.pooled,cameras:e.names,origin:e.origin,findings:count(e),kinds:kinds(e),
  coverage:e.coverage,unavailable:e.unavailable,decision:e.id&&note(e).status}))
  const summary=await post({rules,episodes},'/summary')
  download('batch-summary.json',JSON.stringify(summary,null,2))
@@ -577,7 +622,7 @@ function results(){
 let previousResults=''
 function resultRows(background=false){
  const rows=$('rows')
- $('rerun').disabled=$('summaryExport').disabled=running
+ $('copyKeep').disabled=$('rerun').disabled=$('summaryExport').disabled=running
  $('summary').innerHTML=[$('runTitle').textContent,...$('runStats').textContent.split('  ·  ')].map(x=>'<span>'+x+'</span>').join('')
  const entries=session.filter(e=>matches(e,$('query').value,$('scope').value))
  const pages=Math.ceil(entries.length/50)
@@ -626,7 +671,7 @@ $('compare').onclick=()=>{
  const other=$('other').value
  const pair=[current,await detail(items[other])]
  if(!$('other')||$('other').value!==other)return
- $('stats').innerHTML=table([['Episode',...pair.map(e=>e.title)],...Object.entries({'Frames':e=>e.frames,'Duration (s)':e=>(e.frames/fps(e)).toFixed(2),'Findings':e=>e.findings.length,'Flagged frames':e=>(100*new Set(e.findings.map(f=>f.frame)).size/e.frames).toFixed(1)+'%','MAE':e=>fmt(e.pooled?.mae),'RMSE':e=>fmt(e.pooled?.rmse)}).map(([k,fn])=>[k,...pair.map(fn)])])
+ $('stats').innerHTML=table([['Episode',...pair.map(e=>e.title)],...Object.entries({'Frames':e=>e.frames,'Duration (s)':e=>durationLabel(e),'Findings':e=>e.findings.length,'Flagged frames':e=>(100*new Set(e.findings.map(f=>f.frame)).size/e.frames).toFixed(1)+'%','MAE':e=>fmt(e.pooled?.mae),'RMSE':e=>fmt(e.pooled?.rmse)}).map(([k,fn])=>[k,...pair.map(fn)])])
  const keys=Object.keys(current.data).filter(k=>k!=='timestamp'&&pair[1].data[k])
  $('shared').innerHTML=keys.length?keys.map(k=>'<option>'+esc(k)+'</option>').join(''):'<option>No shared channel</option>'
  $('overlay').hidden=!keys.length
@@ -638,6 +683,7 @@ $('compare').onclick=()=>{
 async function init(){
  const catalog=await (await fetch('/catalog')).json()
  s3Mode=catalog.s3
+ if(!s3Mode)Array.from($('filter').options).find(o=>o.text==='S3')?.remove()
  rules=catalog.rules
  if(catalog.entries.length){
  const descriptors=catalog.entries.map((d,batch)=>({title:d.title,origin:'Batch',names:d.views.map(v=>v.name),errors:d.errors,payload:{batch},lazy:true}))

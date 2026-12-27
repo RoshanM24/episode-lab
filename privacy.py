@@ -7,13 +7,13 @@ PATTERNS = [
     re.compile(r'(?i)\b(?:bearer|basic)\s+[a-z0-9._~+/=-]{6,}'),
     re.compile(r'(?i)\b(?:\w+://)[^\s/]+:[^\s/]+@[^\s]+'),
     re.compile(r'(?i)(?<!\S)\S*\?(?:\S*&)?(?:x-amz-\w+|signature|token|key|password)=[^\s]*'),
-    re.compile(r"""(?i)\b(?:aws[_-]?)?(?:access[_-]?key(?:[_-]?id)?|secret(?:[_-]?access)?[_-]?key|api[_-]?key|(?:session|access|refresh)?[_-]?token|password|passwd|secret|authorization)\b["']?\s*[:=]\s*[^\r\n]+"""),
+    re.compile(r"""(?i)\b(?:aws[_-]?)?(?:access[_-]?key(?:[_-]?id)?|secret(?:[_-]?access)?[_-]?key|api[_-]?key|(?:session|access|refresh)?[_-]?token|password|passwd|client[_-]?secret|private[_-]?key|secret|authorization)\b["']?\s*[:=]\s*[^\r\n]+"""),
 ]
 
 
 SENSITIVE_FIELD = re.compile(
     r'(?i)^(?:aws_)?(?:access_key_id|secret_access_key|session_token|secret|password|'
-    r'passwd|api[_-]?key|private[_-]?key|token|authorization|access_token|refresh_token)$'
+    r'client[_-]?secret|passwd|api[_-]?key|private[_-]?key|token|authorization|access_token|refresh_token)$'
 )
 
 

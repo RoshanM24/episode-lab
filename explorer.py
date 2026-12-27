@@ -172,8 +172,14 @@ def library():
 
 def report(ep, fmt):
     obj={k:v for k,v in ep.items() if k!='data'}
-    if 'location' in ep: obj['cameras']=ep['associations']
+    if 'location' in ep:
+        obj['cameras']=ep['names']
+        for field in ('location','associations','csv_path'):
+            obj.pop(field,None)
+    # Only validated numeric metric objects can bypass field-name masking.
+    evaluation=obj.pop('evaluation', {})
     ep=redact(obj)
+    ep['evaluation']={redact(name):metrics for name,metrics in evaluation.items()}
     if fmt=='json':
         return json.dumps(ep,indent=2,allow_nan=False)
     lines=[ep['title']+' • '+ep['origin'],ep['warning'],f"{ep['frames']} frames, {len(ep['findings'])} findings",
@@ -207,6 +213,11 @@ def read_entry(root,entry,index,collection_id=''):
         path=root/entry['csv']
         if path.stat().st_size>12000000: raise ValueError('CSV exceeds 12 MB.')
         ep=parse(path.read_text(encoding='utf8'),entry['title'],'Batch')
+        identity=[str(root.resolve()),entry['csv'],ep['id']]
+        for view in entry['views']:
+            stat=(root/view['path']).stat()
+            identity.append([view['name'],view['path'],stat.st_size,stat.st_mtime_ns,stat.st_ino])
+        ep['id']=hashlib.sha256(json.dumps(identity).encode()).hexdigest()
         route='/media'
     ep['names']=[v['name'] for v in entry['views']]
     ep['cameras']=[f'{route}/{index}/{i}' for i in range(len(entry['views']))]
@@ -406,9 +417,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=='/probe' and self.headers.get('X-Episode-Rules'):
             try:
                 cfg=settings(json.loads(self.headers['X-Episode-Rules']))
+                self.connection.settimeout(60)
                 remaining=int(self.headers.get('Content-Length',0))
                 if not 0<remaining<=batch.MAX_VIDEO: raise ValueError('Empty or over 2 GiB.')
-                with tempfile.NamedTemporaryFile() as tmp:
+                with self.server.transfers, tempfile.NamedTemporaryFile() as tmp:
                     while remaining:
                         chunk=self.rfile.read(min(262144,remaining))
                         if not chunk: raise ValueError('Incomplete recording.')
@@ -513,6 +525,7 @@ def main():
         server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler)
         server.s3_mode='fixture' if fixture else 'aws' if args.enable_s3 else None
         server.fixture=fixture
+        server.transfers=threading.BoundedSemaphore(2)
         server.collections={}
         server.catalog_lock=threading.Lock()
         server.measurements=batch.MeasurementCache()

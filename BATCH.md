@@ -4,7 +4,7 @@ See [read-only S3 import](S3.md) to use the same checks with a bucket and folder
 
 ## Start here
 
-From the project directory, run the portal with the optional local four-episode [LeRobot sample](sample/NOTICE.md) to try all three additional checks. For a fresh checkout substitute your own folder for `sample`. Only the home clip and poster ship with the application.
+From the project root, use the bundled [LeRobot sample](sample/NOTICE.md) to test duration, video timing and sampled sharpness.
 
 ```sh
 python3 explorer.py serve --batch sample --port 9000 --video --blur --duration
@@ -17,7 +17,7 @@ python3 explorer.py check --batch sample --video --blur --duration --minimum 6 -
 python3 explorer.py check --batch sample --video --video_gap 1.75 --skip-jumps > review.txt
 ```
 
-Write reports outside the input directory. Replace sample with your own folder path. The optional sample manifest references public files derived from lerobot/svla_so101_pickplace under [Apache-2.0](sample/LICENSE). Keep the [notice](sample/NOTICE.md) with derivatives. A batch is handled as local input, with no automatic source recognition.
+Write reports outside the input directory. Replace sample with your own folder path. The sample manifest references public files derived from lerobot/svla_so101_pickplace under [Apache-2.0](sample/LICENSE). Keep the [notice](sample/NOTICE.md) with derivatives. A batch is handled as local input, with no automatic source recognition.
 
 ### Portal workflow
 
@@ -25,7 +25,7 @@ Write reports outside the input directory. Replace sample with your own folder p
 2. The new group runs with current settings. By default, CSV timing, jumps, missing and non-finite checks run. Video, blur and duration are opt-in. Open **Batch results → Configure checks** to select checks for this group and run again. **Checks** in the main view runs over the workspace, including other imports and demo episodes. The run button shows the scope size. The last settings become the defaults for subsequent imports until refresh. Use **Stop** to stop scheduling work after active episodes finish.
 3. **Batch results** shows the latest run, with search, filtering and pages of 50. Filter by issue or unavailable evidence, and select a completed row to inspect it. Use the episode sidebar for all imports, with pages of 40. **Metadata** includes per-camera check coverage. A finding seeks the plot and recordings, and highlights the relevant camera. A video frame number may differ from the nearest nominal CSV index.
 4. **Export summary** saves JSON with run settings, episode statuses, finding types, coverage, unavailable reasons, errors and local curation. **Export** saves detailed text or JSON for one episode. CLI batch reports include detailed findings per episode. CLI batch validation errors local to an episode are in the output as invalid records. Check those statuses even when the command exits successfully. A malformed manifest structure aborts the run.
-5. For individual files choose **Import → Single episode**. Select one CSV and any number of videos with distinct filename stems. No camera files are required. Batch notes are stored by CSV content and episode title at the current browser origin. Reusing both shares notes. Folder selections, scan results and rule changes are session-only. Reloading a server batch starts a new scan.
+5. For individual files choose **Import → Single episode**. Select one CSV and any number of videos with distinct filename stems. No camera files are required. Batch notes are scoped to the browser origin, CSV content, episode title and source metadata. File size and timestamp can survive replacement. Recheck decisions if your recordings change. Folder selections, scan results and rule changes are session-only. Reloading a server batch starts a new scan.
 
 ## Input layouts
 
